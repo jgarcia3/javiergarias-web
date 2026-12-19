@@ -1,0 +1,84 @@
+
+name: Publish Javier Garias Website
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout website
+        uses: actions/checkout@v4
+
+      - name: Checkout Fast Reader
+        uses: actions/checkout@v4
+        with:
+          repository: jgarcia3/read-faster
+          ref: main
+          path: fast-reader-source
+
+      - name: Prepare website
+        run: |
+          mkdir -p public
+
+          cp -R cv public/
+          cp CNAME public/
+
+          if [ -f index.html ]; then
+            cp index.html public/
+          fi
+
+          mkdir -p extracted
+
+          ZIP_FILE=$(find fast-reader-source -maxdepth 1 -name 'READ_FASTER_PWA_*.zip' | sort -V | tail -n 1)
+
+          if [ -z "$ZIP_FILE" ]; then
+            echo "Fast Reader ZIP not found"
+            exit 1
+          fi
+
+          unzip "$ZIP_FILE" -d extracted
+
+          APP_DIR=$(find extracted -type f -name index.html -print -quit | xargs -r dirname)
+
+          if [ -z "$APP_DIR" ]; then
+            echo "Fast Reader index.html not found"
+            exit 1
+          fi
+
+          mkdir -p public/reader
+          cp -R "$APP_DIR"/. public/reader/
+
+          if [ -d fast-reader-source/pruebas-2.39 ]; then
+            mkdir -p public/reader/pruebas-2.39
+            cp -R fast-reader-source/pruebas-2.39/. public/reader/pruebas-2.39/
+          fi
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload website
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+
+      - name: Deploy website
+        id: deployment
+        uses: actions/deploy-pages@v4
