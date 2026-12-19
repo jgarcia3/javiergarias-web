@@ -36,10 +36,14 @@ jobs:
 
       - name: Prepare website
         run: |
-          mkdir -p public
+          set -e
 
+          mkdir -p public
           cp -R cv public/
-          cp CNAME public/
+
+          if [ -f CNAME ]; then
+            cp CNAME public/
+          fi
 
           if [ -f index.html ]; then
             cp index.html public/
@@ -47,18 +51,18 @@ jobs:
 
           mkdir -p extracted
 
-          ZIP_FILE=$(find fast-reader-source -maxdepth 1 -name 'READ_FASTER_PWA_*.zip' | sort -V | tail -n 1)
+          ZIP_FILE="fast-reader-source/READ_FASTER_PWA_3_04.zip"
 
-          if [ -z "$ZIP_FILE" ]; then
+          if [ ! -f "$ZIP_FILE" ]; then
             echo "Fast Reader ZIP not found"
             exit 1
           fi
 
           unzip "$ZIP_FILE" -d extracted
 
-          APP_DIR=$(find extracted -type f -name index.html -print -quit | xargs -r dirname)
+          APP_DIR="extracted/READ_FASTER_PWA_3_04"
 
-          if [ -z "$APP_DIR" ]; then
+          if [ ! -f "$APP_DIR/index.html" ]; then
             echo "Fast Reader index.html not found"
             exit 1
           fi
@@ -70,6 +74,13 @@ jobs:
             mkdir -p public/reader/pruebas-2.39
             cp -R fast-reader-source/pruebas-2.39/. public/reader/pruebas-2.39/
           fi
+
+          echo "Checking published files..."
+          test -f public/reader/index.html
+          test -f public/reader/manifest.webmanifest
+          test -f public/reader/sw.js
+
+          find public/reader -maxdepth 2 -type f
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
