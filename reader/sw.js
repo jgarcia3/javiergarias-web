@@ -1,0 +1,5 @@
+const CACHE_NAME='read-faster-shell-4.0';
+const SHELL=['./','./index.html','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-maskable-512.png','./icons/apple-touch-icon.png','./icons/brand-banner.webp'];
+self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE_NAME).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting())));
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('read-faster-shell-')&&k!==CACHE_NAME).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
+self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET'||!r.url.startsWith(self.registration.scope))return;e.respondWith((async()=>{const c=await caches.open(CACHE_NAME);try{const response=await fetch(r);if(response.ok)await c.put(r,response.clone());return response;}catch(err){const saved=await c.match(r);if(saved)return saved;if(r.mode==='navigate'){const page=await c.match('./index.html');if(page)return page;}throw err;}})());});
