@@ -6,6 +6,8 @@ on:
     branches:
       - main
   workflow_dispatch:
+  schedule:
+    - cron: '17 * * * *'
 
 permissions:
   contents: read
@@ -38,7 +40,7 @@ jobs:
         run: |
           set -e
 
-          mkdir -p public
+          mkdir -p public extracted
           cp -R cv public/
 
           if [ -f CNAME ]; then
@@ -49,26 +51,28 @@ jobs:
             cp index.html public/
           fi
 
-          mkdir -p extracted
-
-          ZIP_FILE="fast-reader-source/READ_FASTER_PWA_3_04.zip"
+          ZIP_FILE=$(printf '%s\n' fast-reader-source/READ_FASTER_PWA_*.zip | sort -V | tail -n 1)
 
           if [ ! -f "$ZIP_FILE" ]; then
             echo "Fast Reader ZIP not found"
             exit 1
           fi
 
+          echo "Publishing: $ZIP_FILE"
+
           unzip "$ZIP_FILE" -d extracted
 
-          APP_DIR="extracted/READ_FASTER_PWA_3_04"
+          APP_DIR=$(find extracted -type f -name index.html -print -quit | xargs -r dirname)
 
-          if [ ! -f "$APP_DIR/index.html" ]; then
+          if [ -z "$APP_DIR" ]; then
             echo "Fast Reader index.html not found"
             exit 1
           fi
 
           mkdir -p public/reader
           cp -R "$APP_DIR"/. public/reader/
+
+          rm -f public/reader/reading-planner.sql
 
           if [ -d fast-reader-source/pruebas-2.39 ]; then
             mkdir -p public/reader/pruebas-2.39
